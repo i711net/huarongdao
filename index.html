@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>华容道</title>
+<meta name="claude:search" content="手机竖屏可玩的华容道滑块益智游戏：拖动或点击木块，把曹操移到棋盘下方的出口。含横刀立马、指挥若定等多个经典关卡，支持悔棋、重来、提示和自动演示，并记录每关最佳步数。外观是木质棋盘与漆色三国人物木块，类似 Klotski 滑块拼图。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=Noto+Serif+SC:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#efe5cf,#17110d);--ink:light-dark(#2a1a10,#f1e6d2);--mute:light-dark(#7a6450,#a8957e);--wood:#6b4426;--floor:light-dark(#3b2717,#24170e);--acc:#c8321f;--card:light-dark(#f8f1e1,#231a13);--u:72px}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Noto Serif SC",serif;overflow-x:clip;display:flex;flex-direction:column;align-items:center;padding:max(10px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom));user-select:none;-webkit-user-select:none}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{width:100%;max-width:520px;display:flex;align-items:end;justify-content:space-between;gap:12px}
+h1{margin:0;font:400 42px/1.05 "Ma Shan Zheng",serif;color:var(--acc)}
+#lvName{font:400 26px/1.1 "Ma Shan Zheng",serif;text-align:end}
+#lvSub{display:block;font:13px/1.3 "Noto Serif SC",serif;color:var(--mute)}
+.stats{width:100%;max-width:520px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0}
+.stats div{background:var(--card);border-radius:10px;padding:6px 8px;text-align:center}
+.stats b{display:block;font-size:22px;line-height:1.1}
+.stats span{font-size:13px;color:var(--mute)}
+</style>
+<header>
+  <h1>华容道</h1>
+  <div id="lvName">横刀立马<span id="lvSub">第 1 关</span></div>
+</header>
+<div class="stats">
+  <div><b id="sSteps">0</b><span>步数</span></div>
+  <div><b id="sTime">0:00</b><span>用时</span></div>
+  <div><b id="sBest">—</b><span>最佳 / 最少</span></div>
+</div>
+
+<style>
+.frame{position:relative;padding:calc(var(--u)*.16);padding-bottom:calc(var(--u)*.16);background:linear-gradient(160deg,#8a5a33,#5a371d 60%,#4a2c16);border-radius:calc(var(--u)*.18);box-shadow:0 10px 28px rgba(40,20,5,.35),inset 0 2px 0 rgba(255,220,170,.35)}
+.board{position:relative;width:calc(var(--u)*4);height:calc(var(--u)*5);background:var(--floor);border-radius:6px;box-shadow:inset 0 3px 10px rgba(0,0,0,.55);background-image:linear-gradient(rgba(255,255,255,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.04) 1px,transparent 1px);background-size:var(--u) var(--u);touch-action:none}
+.exit{position:absolute;left:calc(var(--u)*1.16);bottom:0;width:calc(var(--u)*2);height:calc(var(--u)*.16);background:var(--floor);display:flex;align-items:center;justify-content:center}
+.exit span{font-size:11px;color:#e9c98f;letter-spacing:.3em;line-height:1}
+.t{position:absolute;left:0;top:0;padding:3px;touch-action:none;cursor:grab;transition:transform .14s ease-out}
+.t.drag{transition:none;z-index:5;cursor:grabbing}
+.t i{display:flex;align-items:center;justify-content:center;width:100%;height:100%;border-radius:calc(var(--u)*.12);font:400 calc(var(--u)*.42)/1 "Ma Shan Zheng",serif;font-style:normal;color:var(--c,#fff);background:var(--b);box-shadow:inset 0 2px 0 rgba(255,255,255,.35),inset 0 -4px 0 rgba(0,0,0,.28),0 3px 6px rgba(0,0,0,.4);position:relative;overflow:hidden}
+.t i::after{content:"";position:absolute;inset:5px;border:1.5px solid rgba(255,255,255,.22);border-radius:calc(var(--u)*.08);pointer-events:none}
+.t.V i{writing-mode:vertical-rl;letter-spacing:.15em}
+.t.C i{font-size:calc(var(--u)*.72);flex-direction:column;letter-spacing:.05em}
+.t.C i::after{border-color:#f2c45a;border-width:2px}
+.t.S i{font-size:calc(var(--u)*.46)}
+.t.hint i{animation:glow .5s ease-in-out 4 alternate}
+.t .ar{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:700 calc(var(--u)*.5)/1 sans-serif;color:#fff;text-shadow:0 0 8px #000;pointer-events:none}
+@keyframes glow{to{box-shadow:0 0 0 4px #ffd36b,0 0 22px 6px #ffb703}}
+.t.shake i{animation:sh .28s}
+@keyframes sh{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.t.out{transition:transform .9s cubic-bezier(.5,0,.6,1),opacity .9s;opacity:.0}
+#msg{min-height:22px;margin:8px 0 2px;font-size:14px;color:var(--mute);text-align:center}
+</style>
+<div class="frame" id="frame">
+  <div class="board" id="board"></div>
+  <div class="exit"><span>出口</span></div>
+</div>
+<div id="msg">拖动木块，让曹操从下方出口逃出</div>
+
+<style>
+.ctrl{width:100%;max-width:520px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:6px}
+.ctrl button{min-height:48px;border:0;border-radius:12px;background:var(--card);font-size:15px;box-shadow:0 2px 0 rgba(0,0,0,.12)}
+.ctrl button:active{transform:translateY(1px)}
+.ctrl #bHint{background:var(--acc);color:#fff}
+.ctrl button:disabled{opacity:.45}
+</style>
+<div class="ctrl">
+  <button id="bUndo">悔棋</button>
+  <button id="bReset">重来</button>
+  <button id="bHint">提示</button>
+  <button id="bDemo">演示</button>
+  <button id="bLv">选关</button>
+</div>
+
+<style>
+.ov{position:fixed;inset:0;background:rgba(20,10,4,.55);display:none;align-items:flex-end;justify-content:center;z-index:20}
+.ov.on{display:flex}
+.sheet{width:100%;max-width:560px;max-height:86dvh;overflow:auto;background:var(--bg);border-radius:18px 18px 0 0;padding:16px 14px max(16px,env(safe-area-inset-bottom))}
+.sheet h2{margin:0 0 10px;font:400 30px/1.1 "Ma Shan Zheng",serif;display:flex;justify-content:space-between;align-items:center}
+.sheet h2 button{font:15px "Noto Serif SC",serif;border:0;background:var(--card);border-radius:10px;min-height:44px;padding:0 16px}
+.lvs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.lv{border:2px solid transparent;background:var(--card);border-radius:14px;padding:10px;text-align:start;display:flex;gap:10px;align-items:center}
+.lv.cur{border-color:var(--acc)}
+.lv svg{flex:none;width:40px;height:50px}
+.lv b{display:block;font:400 20px/1.2 "Ma Shan Zheng",serif}
+.lv small{display:block;font-size:13px;color:var(--mute)}
+.win{align-items:center}
+.win .box{background:var(--bg);border-radius:18px;padding:24px 22px;width:min(88vw,340px);text-align:center}
+.win h3{margin:0;font:400 40px/1.1 "Ma Shan Zheng",serif;color:var(--acc)}
+.stars{font-size:34px;letter-spacing:6px;color:#e0a526;margin:8px 0}
+.win p{margin:4px 0 16px;color:var(--mute)}
+.win .row{display:flex;gap:10px}
+.win .row button{flex:1;min-height:48px;border:0;border-radius:12px;background:var(--card)}
+.win .row button.pri{background:var(--acc);color:#fff}
+</style>
+<div class="ov" id="ovLv"><div class="sheet"><h2>选择关卡 <button id="bClose">关闭</button></h2><div class="lvs" id="lvs"></div></div></div>
+<div class="ov win" id="ovWin"><div class="box"><h3>曹操脱险</h3><div class="stars" id="wStars">★★★</div><p id="wText"></p><div class="row"><button id="wAgain">再玩一次</button><button class="pri" id="wNext">下一关</button></div></div></div>
+
+<script>
+{
+/*CORE*/
+const W=4,H=5,SZ={C:[2,2],H:[2,1],V:[1,2],S:[1,1]};
+const LEVELS=[
+ {n:'初出茅庐',p:'V00 V10 H20 S21 S31 S02 C12 V32 S03 H04',m:25},
+ {n:'过五关',p:'S00 C10 S30 H02 H22 H03 H23 S04 S14',m:33},
+ {n:'兵临城下',p:'S00 C10 S30 S01 S31 V02 H12 V32 S13 S23 H04',m:56},
+ {n:'齐头并进',p:'V00 C10 V30 S02 S12 S22 S32 V03 H13 V33',m:85},
+ {n:'四将拥曹',p:'S00 C10 S30 V01 V31 V03 H13 V33 S14 S24',m:89},
+ {n:'兵分三路',p:'S00 C10 S30 V01 V31 H12 V03 S13 S23 V33',m:92},
+ {n:'指挥若定',p:'V00 C10 V30 S02 H12 S32 V03 S13 S23 V33',m:100},
+ {n:'横刀立马',p:'V00 C10 V30 V02 H12 V32 S13 S23 S04 S34',m:116},
+ {n:'层层设防',p:'V00 C10 V30 H02 H22 S03 S13 H23 S04 S14',m:135}
+];
+const parse=s=>s.split(' ').map(t=>({t:t[0],x:+t[1],y:+t[2]}));
+function grid(ps){const g=Array(W*H).fill(-1);ps.forEach((p,i)=>{const[w,h]=SZ[p.t];for(let a=0;a<w;a++)for(let b=0;b<h;b++)g[(p.y+b)*W+p.x+a]=i});return g}
+function key(ps){const o={C:[],H:[],V:[],S:[]};for(const p of ps)o[p.t].push(p.y*W+p.x);let k='';for(const t of 'CHVS'){const a=o[t].sort((x,y)=>x-y);for(const v of a)k+=String.fromCharCode(65+v);k+='|'}return k}
+function canMove(ps,g,i,dx,dy){const p=ps[i],[w,h]=SZ[p.t],nx=p.x+dx,ny=p.y+dy;if(nx<0||ny<0||nx+w>W||ny+h>H)return false;for(let a=0;a<w;a++)for(let b=0;b<h;b++){const c=g[(ny+b)*W+nx+a];if(c!==-1&&c!==i)return false}return true}
+const DIRS=[[1,0],[-1,0],[0,1],[0,-1]];
+const won=ps=>ps.some(p=>p.t==='C'&&p.x===1&&p.y===3);
+function solve(start){
+ if(won(start))return[];
+ const seen=new Map([[key(start),null]]);let q=[start];
+ while(q.length){const nq=[];for(const ps of q){const g=grid(ps),k=key(ps);for(let i=0;i<ps.length;i++)for(const[dx,dy]of DIRS){if(!canMove(ps,g,i,dx,dy))continue;const np=ps.map((p,j)=>j===i?{t:p.t,x:p.x+dx,y:p.y+dy}:p),nk=key(np);if(seen.has(nk))continue;seen.set(nk,[k,i,dx,dy]);if(won(np)){const mv=[];let c=nk,s;while(s=seen.get(c)){mv.unshift([s[1],s[2],s[3]]);c=s[0]}return mv}nq.push(np)}}q=nq}
+ return null}
+/*END*/
+const $=id=>document.getElementById(id);
+const board=$('board');
+const NAMES=['关羽','张飞','赵云','马超','黄忠','魏延','姜维','庞德'];
+const COL={曹操:['#b3261e','#fff3d6'],关羽:['#2f6b3a','#f4ecd6'],张飞:['#262220','#f0e6d0'],赵云:['#ece6d8','#2a2a2a'],马超:['#3d6e9c','#fff'],黄忠:['#c48b22','#2a1a08'],魏延:['#7a3b6b','#fff'],姜维:['#3f7f7a','#fff'],庞德:['#5d5a52','#fff'],兵:['#d9bb8b','#5a3517']};
+let st={lv:0,ps:[],hist:[],steps:0,t0:0,el:0,timer:0,busy:false,demo:0,done:false,path:null};
+let save={};try{save=JSON.parse(localStorage.getItem('hrd-save')||'{}')}catch(e){}
+const store=()=>{try{localStorage.setItem('hrd-save',JSON.stringify(save))}catch(e){}};
+let U=72,tiles=[];
+
+function sizeIt(){const vw=Math.min(innerWidth,560),vh=innerHeight;U=Math.floor(Math.max(44,Math.min((vw-60)/4,(vh-300)/5.4,96)));document.documentElement.style.setProperty('--u',U+'px');tiles.forEach(place)}
+function place(el){const p=st.ps[el._i],[w,h]=SZ[p.t];el.style.width=w*U+'px';el.style.height=h*U+'px';el.style.transform=`translate(${p.x*U+(el._ox||0)}px,${p.y*U+(el._oy||0)}px)`}
+function fmt(s){return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
+function hud(){$('sSteps').textContent=st.steps;$('sTime').textContent=fmt(st.el);const b=save[st.lv],m=LEVELS[st.lv].m;$('sBest').textContent=(b?b.s:'—')+(m?' / '+m:'');$('bUndo').disabled=!st.hist.length||st.busy}
+function tick(){st.el=Math.floor((Date.now()-st.t0)/1000);hud()}
+function startClock(){if(!st.timer&&!st.done){st.t0=Date.now()-st.el*1000;st.timer=setInterval(tick,500)}}
+function stopClock(){clearInterval(st.timer);st.timer=0}
+function msg(t){$('msg').textContent=t}
+
+function load(lv){stopDemo();stopClock();const L=LEVELS[lv];st={...st,lv,ps:parse(L.p),hist:[],steps:0,el:0,done:false,path:null,busy:false};
+ $('lvName').firstChild.textContent=L.n;$('lvSub').textContent='第 '+(lv+1)+' 关';
+ board.innerHTML='';let ni=0;tiles=st.ps.map((p,i)=>{const name=p.t==='C'?'曹操':p.t==='S'?'兵':NAMES[ni++];const el=document.createElement('div');el.className='t '+p.t;el._i=i;const c=COL[name];el.innerHTML=`<i style="--b:linear-gradient(160deg,${c[0]},color-mix(in srgb,${c[0]} 70%,#000));--c:${c[1]}">${name}</i>`;board.appendChild(el);bind(el);return el});
+ sizeIt();hud();msg('拖动木块，让曹操从下方出口逃出');try{localStorage.setItem('hrd-lv',lv)}catch(e){}}
+
+function range(i,ax){const g=grid(st.ps),p=st.ps[i];let neg=0,pos=0;const o={...p},tmp=st.ps.slice();
+ const test=(d)=>{let n=0;tmp[i]={...p};while(true){const dx=ax==='x'?d:0,dy=ax==='y'?d:0;if(!canMove(tmp,g,i,dx,dy))break;tmp[i]={t:p.t,x:tmp[i].x+dx,y:tmp[i].y+dy};n++}return n};
+ neg=test(-1);pos=test(1);tmp[i]=o;return[neg,pos]}
+
+function bind(el){let d=null;
+ el.addEventListener('pointerdown',e=>{if(st.done)return;if(st.demo){stopDemo()}if(st.busy)return;el.setPointerCapture(e.pointerId);d={sx:e.clientX,sy:e.clientY,ax:null,r:null,off:0};el.classList.add('drag')});
+ el.addEventListener('pointermove',e=>{if(!d)return;const dx=(e.clientX-d.sx)/U,dy=(e.clientY-d.sy)/U;
+  if(!d.ax&&Math.hypot(dx,dy)>.12){d.ax=Math.abs(dx)>Math.abs(dy)?'x':'y';d.r=range(el._i,d.ax)}
+  if(!d.ax)return;const v=d.ax==='x'?dx:dy;d.off=Math.max(-d.r[0],Math.min(d.r[1],v));el._ox=d.ax==='x'?d.off*U:0;el._oy=d.ax==='y'?d.off*U:0;place(el)});
+ const end=e=>{if(!d)return;el.classList.remove('drag');const i=el._i;el._ox=el._oy=0;
+  if(!d.ax){const opts=DIRS.filter(([x,y])=>canMove(st.ps,grid(st.ps),i,x,y));if(opts.length===1)move(i,opts[0][0],opts[0][1],1);else if(opts.length>1){const r=el.getBoundingClientRect(),rx=(e.clientX-r.left)/r.width-.5,ry=(e.clientY-r.top)/r.height-.5;opts.sort((a,b)=>(b[0]*rx+b[1]*ry)-(a[0]*rx+a[1]*ry));move(i,opts[0][0],opts[0][1],1)}else{place(el);shake(el)}}
+  else{const n=Math.round(d.off);if(n)move(i,d.ax==='x'?Math.sign(n):0,d.ax==='y'?Math.sign(n):0,Math.abs(n));else place(el)}
+  d=null};
+ el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end)}
+function shake(el){el.classList.remove('shake');void el.offsetWidth;el.classList.add('shake')}
+
+function move(i,dx,dy,n,fromDemo){const p=st.ps[i];st.hist.push({i,x:p.x,y:p.y,n});st.ps=st.ps.map((q,j)=>j===i?{t:q.t,x:q.x+dx*n,y:q.y+dy*n}:q);st.steps+=n;
+ if(!fromDemo)st.path=null;startClock();place(tiles[i]);hud();clearHint();if(won(st.ps))win()}
+
+function win(){st.done=true;stopClock();stopDemo();const C=tiles[st.ps.findIndex(p=>p.t==='C')];
+ setTimeout(()=>{C.classList.add('out');C.style.transform=`translate(${U}px,${6*U}px)`},180);
+ const L=LEVELS[st.lv],m=L.m||st.steps,r=st.steps/m,stars=r<=1.15?3:r<=1.6?2:1;
+ const b=save[st.lv];if(!b||st.steps<b.s)save[st.lv]={s:st.steps,t:st.el,st:Math.max(stars,b?b.st:0)};else if(stars>b.st)b.st=stars;store();hud();
+ $('wStars').textContent='★'.repeat(stars)+'☆'.repeat(3-stars);
+ $('wText').textContent=`${L.n}：${st.steps} 步，用时 ${fmt(st.el)}`+(L.m?`（最少 ${L.m} 步）`:'');
+ $('wNext').textContent=st.lv<LEVELS.length-1?'下一关':'回到第一关';
+ setTimeout(()=>$('ovWin').classList.add('on'),1000);msg('曹操已从华容道脱身')}
+
+function undo(){if(!st.hist.length||st.done)return;stopDemo();const h=st.hist.pop();st.ps=st.ps.map((q,j)=>j===h.i?{t:q.t,x:h.x,y:h.y}:q);st.steps=Math.max(0,st.steps-h.n);st.path=null;place(tiles[h.i]);hud();clearHint()}
+
+function getPath(cb){if(st.path&&st.path.length){cb(st.path);return}msg('思考中…');setTimeout(()=>{st.path=solve(st.ps);if(!st.path){msg('这个局面无解，试试悔棋或重来');return}cb(st.path)},30)}
+let hintEl=null;
+function clearHint(){if(hintEl){hintEl.classList.remove('hint');hintEl.querySelector('.ar')?.remove();hintEl=null}}
+function hint(){if(st.done)return;stopDemo();getPath(p=>{clearHint();const[i,dx,dy]=p[0];hintEl=tiles[i];hintEl.classList.add('hint');const a=document.createElement('div');a.className='ar';a.textContent=dx>0?'→':dx<0?'←':dy>0?'↓':'↑';hintEl.appendChild(a);msg(`提示：还需 ${p.length} 步，按箭头移动这块`)})}
+function demo(){if(st.done)return;if(st.demo){stopDemo();return}getPath(p=>{st.demo=1;$('bDemo').textContent='停止';msg('自动演示中，点任意木块停止');const step=()=>{if(!st.demo||!st.path||!st.path.length){stopDemo();return}const[i,dx,dy]=st.path.shift();move(i,dx,dy,1,true);if(!st.done)st.demo=setTimeout(step,320)};st.demo=setTimeout(step,200)})}
+function stopDemo(){if(st.demo){clearTimeout(st.demo);st.demo=0;$('bDemo').textContent='演示';if(!st.done)msg('演示已停止，可以继续自己走')}}
+
+function mini(p){return`<svg viewBox="0 0 40 50">${parse(p).map(b=>{const[w,h]=SZ[b.t];return`<rect x="${b.x*10+.8}" y="${b.y*10+.8}" width="${w*10-1.6}" height="${h*10-1.6}" rx="1.6" fill="${b.t==='C'?'#b3261e':b.t==='S'?'#d9bb8b':'#6b4426'}"/>`}).join('')}</svg>`}
+function showLv(){$('lvs').innerHTML=LEVELS.map((L,i)=>{const b=save[i];return`<button class="lv${i===st.lv?' cur':''}" data-i="${i}">${mini(L.p)}<span><b>${i+1}. ${L.n}</b><small>${b?'★'.repeat(b.st)+' 最佳 '+b.s+' 步':'未通过'}${L.m?' · 最少 '+L.m:''}</small></span></button>`}).join('');$('ovLv').classList.add('on')}
+
+$('bUndo').onclick=undo;
+$('bReset').onclick=()=>load(st.lv);
+$('bHint').onclick=hint;
+$('bDemo').onclick=demo;
+$('bLv').onclick=showLv;
+$('bClose').onclick=()=>$('ovLv').classList.remove('on');
+$('ovLv').onclick=e=>{if(e.target.id==='ovLv')$('ovLv').classList.remove('on');const b=e.target.closest('.lv');if(b){$('ovLv').classList.remove('on');load(+b.dataset.i)}};
+$('wAgain').onclick=()=>{$('ovWin').classList.remove('on');load(st.lv)};
+$('wNext').onclick=()=>{$('ovWin').classList.remove('on');load((st.lv+1)%LEVELS.length)};
+addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='z'){e.preventDefault();undo()}});
+addEventListener('resize',sizeIt);
+let lv0=0;try{lv0=+(localStorage.getItem('hrd-lv')||0)||0}catch(e){}
+load(Math.min(lv0,LEVELS.length-1));
+}
+</script>
+</body>
+</html>
